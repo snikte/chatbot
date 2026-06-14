@@ -150,21 +150,37 @@ private struct HomeScreenWidgetView: View {
 private struct RectangularLockScreenView: View {
     let snapshot: TodoSnapshot
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(snapshot.openItems.isEmpty ? "All clear" : "\(snapshot.openItems.count) open")
-                .font(.headline)
+    private let maximumRows = 5
 
+    private var visibleRows: [String] {
+        guard !snapshot.openItems.isEmpty else {
+            return [snapshot.note.isEmpty ? "Tap to add a task" : snapshot.note]
+        }
+
+        if snapshot.openItems.count <= maximumRows {
+            return snapshot.openItems.map(\.title)
+        }
+
+        let visibleTaskCount = maximumRows - 1
+        let visibleTasks = snapshot.openItems.prefix(visibleTaskCount).map(\.title)
+        let hiddenTaskCount = snapshot.openItems.count - visibleTaskCount
+
+        return visibleTasks + ["+ \(hiddenTaskCount) more"]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
             if snapshot.openItems.isEmpty {
-                Text(snapshot.note.isEmpty ? "Tap to add a task" : snapshot.note)
-                    .font(.caption2)
-                    .lineLimit(2)
-            } else {
-                ForEach(snapshot.openItems.prefix(2)) { item in
-                    Text("• \(item.title)")
-                        .font(.caption2)
-                        .lineLimit(1)
-                }
+                Text("All clear")
+                    .font(.caption.bold())
+                    .lineLimit(1)
+            }
+
+            ForEach(Array(visibleRows.enumerated()), id: \.offset) { _, row in
+                Text(row)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
     }
